@@ -6,7 +6,7 @@
 2. Attach it to your Muse chat. / ZIP を自分の Muse に渡す。
 3. Say “Set it up.” / **「設定して」と言う。**
 
-[![App ZIP / アプリ](docs/app.png)](https://github.com/FURUYAN1234/super-furu-4koma-muse/archive/refs/heads/main.zip) [![Manual PDF / 説明書PDF](docs/manual.png)](https://raw.githubusercontent.com/FURUYAN1234/super-furu-4koma-muse/main/docs/guide.pdf)
+[![note / 紹介記事](docs/note.png)](https://note.com/happy_duck780/n/nd371b77de721) [![App ZIP / アプリ](docs/app.png)](https://github.com/FURUYAN1234/super-furu-4koma-muse/archive/refs/heads/main.zip) [![Manual PDF / 説明書PDF](docs/manual.png)](https://raw.githubusercontent.com/FURUYAN1234/super-furu-4koma-muse/main/docs/guide.pdf)
 
 Muse runs Anima directly in its Linux VM. There is no separate app window. / Muse の Linux 仮想環境で Anima を直接動かします。台本から作画・組版・検査までチャットで進め、完成ページもそこで受け取ります。専用のブラウザー画面はありません。
 
