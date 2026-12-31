@@ -1,0 +1,11 @@
+.venv/
+.sdk/
+__pycache__/
+*.pyc
+works/
+.env*
+*.local.json
+*.png
+*.safetensors
+*.gguf
+!docs/*.png

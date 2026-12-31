@@ -1,0 +1,201 @@
+{
+  "title": "始発を待つ",
+  "page": {
+    "panelCount": 4,
+    "readingOrder": "rtl",
+    "colorMode": "monochrome",
+    "styleId": "SUMI_INK",
+    "setting": "駅のホーム"
+  },
+  "footer": {
+    "center": "1",
+    "left": "",
+    "right": ""
+  },
+  "references": [],
+  "panels": [
+    {
+      "index": 1,
+      "rect": {
+        "x": 0.38,
+        "y": 0,
+        "w": 0.62,
+        "h": 0.37
+      },
+      "camera": "広角",
+      "action": "二人がホームに立つ",
+      "actors": [
+        {
+          "name": "駅員",
+          "age": 42,
+          "adult": true,
+          "mouth": [
+            0.575,
+            0.58
+          ]
+        },
+        {
+          "name": "旅人",
+          "age": 35,
+          "adult": true,
+          "mouth": [
+            0.415,
+            0.575
+          ]
+        }
+      ],
+      "dialogue": [
+        {
+          "text": "お待たせ。",
+          "speaker": "駅員",
+          "balloonPosition": "top-right"
+        },
+        {
+          "text": "こんなに静かな朝は、久しぶりですね。",
+          "speaker": "旅人",
+          "balloonPosition": "top-left"
+        }
+      ],
+      "animaPrompt": "monochrome manga, wide shot, winter morning, snowing, japanese train station platform, train tracks, station roof, exactly two adult men facing each other, uniformed male station attendant wearing black peaked cap and dark uniform on right, adult male traveler wearing tan overcoat and scarf on left, medium distance, faces in lower half, empty sky at top",
+      "positionLabel": "上段右",
+      "sizeLabel": "",
+      "shapeLabel": "",
+      "styleId": "SUMI_INK",
+      "styleDescription": "墨絵。筆の強弱とかすれ、墨の濃淡と紙白。機械的な均一線を避ける",
+      "onScreenText": [],
+      "cameraDirection": "広角、手前を大きくし奥行きを強調",
+      "setting": "駅のホーム",
+      "colorMode": "monochrome"
+    },
+    {
+      "index": 2,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 0.38,
+        "h": 0.37
+      },
+      "camera": "バストアップ",
+      "action": "駅員が会釈する",
+      "actors": [
+        {
+          "name": "駅員",
+          "age": 42,
+          "adult": true,
+          "mouth": [
+            0.52,
+            0.85
+          ]
+        }
+      ],
+      "dialogue": [
+        {
+          "text": "はい。",
+          "speaker": "駅員",
+          "offscreen": true,
+          "balloonPosition": "top-right"
+        }
+      ],
+      "animaPrompt": "monochrome manga, solo, one adult male railway station attendant, dark uniform, black peaked cap, side profile bowing slightly, waist up, train station platform in falling snow, detailed background, head below top third",
+      "positionLabel": "上段左",
+      "sizeLabel": "小さい",
+      "shapeLabel": "",
+      "styleId": "SUMI_INK",
+      "styleDescription": "墨絵。筆の強弱とかすれ、墨の濃淡と紙白。機械的な均一線を避ける",
+      "onScreenText": [],
+      "cameraDirection": "バストアップ、胸から上を中心に入れる",
+      "setting": "駅のホーム",
+      "colorMode": "monochrome",
+      "faceAvoid": [
+        {
+          "x": 0.16,
+          "y": 0.04,
+          "w": 0.42,
+          "h": 0.33
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "rect": {
+        "x": 0,
+        "y": 0.37,
+        "w": 1,
+        "h": 0.26
+      },
+      "camera": "俯瞰",
+      "action": "白い軌道と雪の駅舎",
+      "actors": [],
+      "dialogue": [
+        {
+          "text": "午前六時。",
+          "letteringKind": "caption",
+          "orientation": "horizontal"
+        }
+      ],
+      "animaPrompt": "landscape, scenery, no humans, empty railway tracks, railway tracks in snow, japanese train station, snow covered platform and wooden station in the distance, panoramic view, winter landscape, detailed manga background, black and white",
+      "positionLabel": "中段全面幅",
+      "sizeLabel": "横長",
+      "shapeLabel": "",
+      "styleId": "SUMI_INK",
+      "styleDescription": "墨絵。筆の強弱とかすれ、墨の濃淡と紙白。機械的な均一線を避ける",
+      "onScreenText": [],
+      "cameraDirection": "俯瞰、高い位置から見下ろして配置を見せる",
+      "setting": "駅のホーム",
+      "colorMode": "monochrome"
+    },
+    {
+      "index": 4,
+      "rect": {
+        "x": 0,
+        "y": 0.63,
+        "w": 1,
+        "h": 0.37
+      },
+      "camera": "望遠",
+      "action": "駅員が踏切の方へ振り返る",
+      "actors": [
+        {
+          "name": "駅員",
+          "age": 42,
+          "adult": true,
+          "mouth": [
+            0.73,
+            0.29
+          ]
+        }
+      ],
+      "dialogue": [
+        {
+          "text": "もうすぐ、始まるよ。",
+          "speaker": "駅員",
+          "balloonPosition": "top-left"
+        }
+      ],
+      "animaPrompt": "monochrome manga, wide shot, solo, male railway station attendant, black peaked cap, dark uniform, standing at snowy train platform, looking toward distant train tracks, rear three-quarter view, man on right, snowy landscape on left",
+      "positionLabel": "下段全面幅",
+      "sizeLabel": "大きい横長",
+      "shapeLabel": "",
+      "styleId": "SUMI_INK",
+      "styleDescription": "墨絵。筆の強弱とかすれ、墨の濃淡と紙白。機械的な均一線を避ける",
+      "onScreenText": [],
+      "cameraDirection": "望遠、遠近を圧縮して背景を近く見せる",
+      "setting": "駅のホーム",
+      "colorMode": "monochrome",
+      "faceAvoid": [
+        {
+          "x": 0.65,
+          "y": 0.05,
+          "w": 0.25,
+          "h": 0.39
+        }
+      ]
+    }
+  ],
+  "book": {
+    "page": 1,
+    "total": 1,
+    "hasCover": false,
+    "author": ""
+  }
+}
