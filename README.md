@@ -1,6 +1,6 @@
 # Super FURU AI 4-koma System for Muse v0.0.9
 
-<a href="https://youtu.be/WFNAaQ4hsQ0"><img width="100%" src="docs/links/youtube.png" alt="YouTube で使い方を見る"></a>
+<a href="https://youtu.be/WFNAaQ4hsQ0"><img width="100%" src="docs/links/youtube-title-009.png" alt="YouTube で使い方を見る"></a>
 
 <a href="https://github.com/FURUYAN1234/super-furu-4koma-muse/archive/refs/heads/main.zip"><img width="315" src="docs/links/zip.png" alt="アプリの ZIP をダウンロード"></a> <a href="https://note.com/happy_duck780/n/nd371b77de721"><img width="315" src="docs/links/note.png" alt="note で作例と手順を見る"></a>
 
