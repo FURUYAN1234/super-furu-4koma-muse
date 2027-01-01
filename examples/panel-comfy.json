@@ -1,0 +1,20 @@
+{
+  "index": 2,
+  "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 0.5,
+    "h": 0.5
+  },
+  "actors": [
+    {
+      "name": "Mika",
+      "age": 32,
+      "adult": true,
+      "outfit": "navy railway uniform and peaked cap"
+    }
+  ],
+  "animaPrompt": "masterpiece, high quality, color anime illustration, winter dawn, solo adult female station attendant, short black hair, navy peaked cap and navy uniform, red scarf, close waist-up view, side profile looking left, breath in cold air, standing on a snowy Japanese railway platform, railway tracks receding to the left, distant mountain silhouettes, pink sunrise, soft drifting snow, cinematic rim lighting, quiet atmosphere",
+  "action": "waiting for the first train",
+  "dialogue": []
+}

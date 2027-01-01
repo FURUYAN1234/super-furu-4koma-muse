@@ -194,6 +194,66 @@ def placements(voices, w, h, rtl, faces, inset_top=0, inset_bottom=0):
     return [(box, avoid+[r for r in taken if r != rect]) for box, rect in boxes]
 
 
+def near_speakers(voices, boxes, actors, faces, w, h, rtl):
+    """Move only in-panel speech. Reserve captions, faces, other balloons and reading order."""
+    targets={a['name']:(round(a['mouth'][0]*w),round(a['mouth'][1]*h))
+             for a in actors if a.get('mouth') is not None}
+    protected=[(r['x']*w,r['y']*h,(r['x']+r['w'])*w,(r['y']+r['h'])*h) for r in faces]
+    rects=[balloon_rect(d,box) for d,(box,_) in zip(voices,boxes,strict=True)]
+    result=list(boxes)
+    tips=[]
+    def distance(r,tx,ty):
+        return max(r[0]-tx,tx-r[2],0)**2+max(r[1]-ty,ty-r[3],0)**2
+    for i,d in enumerate(voices):
+        speaker=d.get('speaker')
+        if (d.get('letteringKind')=='caption' or d.get('offscreen') or d.get('members') or
+                speaker not in targets or not d.get('nearSpeaker',bool(faces) and not d.get('balloonPosition'))):
+            continue
+        tx,ty=targets[speaker]
+        face=min(protected,key=lambda f:distance(f,tx,ty),default=None)
+        if face is None or distance(face,tx,ty)>(min(w,h)*.12)**2:
+            # An unmarked face cannot be inferred from a speaker name.
+            continue
+        old=rects[i]
+        bw,bh=old[2]-old[0],old[3]-old[1]
+        others=rects[:i]+rects[i+1:]
+        candidates=[]
+        gap=max(52,min(116,round(min(w,h)*.095)))
+        for pad in (gap,gap//2):
+            for x in (round(face[2])+pad,round(face[0])-pad-bw,tx-bw//2):
+                for y in (ty-round(.68*bh),ty-bh//2,round(face[1])-pad-bh,round(face[3])+pad):
+                    x0=min(max(22,x),w-22-bw)
+                    y0=min(max(34,y),h-34-bh)
+                    rect=(x0,y0,x0+bw,y0+bh)
+                    if any(intersects((x0-14,y0-14,x0+bw+14,y0+bh+14),r) for r in protected+others+tips):
+                        continue
+                    # Preserve dialogue order even when two people exchange sides.
+                    cx=x0+bw/2
+                    if any((cx-(r[0]+r[2])/2)*(j-i)*(1 if rtl else -1)<0
+                           for j,r in enumerate(rects) if j!=i and voices[j].get('letteringKind')!='caption'):
+                        continue
+                    dist=distance(rect,tx,ty)
+                    if dist>=distance(old,tx,ty):
+                        continue
+                    tail=directed_tail(rect,(tx,ty),protected+others,(w,h),close=True)
+                    if not tail or distance(rect,*tail[1])<24**2:
+                        continue
+                    side=d.get('balloonPosition','')
+                    wrong=bool(side) and ((cx>tx)!=side.endswith('right'))
+                    score=dist**.5+abs(y0+.68*bh-ty)*.45+abs(pad-gap)*1.4+wrong*gap
+                    candidates.append((score,rect,tail))
+        if candidates:
+            _,rect,tail=min(candidates)
+            xs,ys=zip(*tail)
+            tips.append((min(xs)-2,min(ys)-2,max(xs)+2,max(ys)+2))
+            left,top=rect[:2]
+            rects[i]=rect
+            _,_,width,height=boxes[i][0]
+            result[i]=((left-(width-bw)//2,top,width,height),None)
+    return [(box,protected+rects[:i]+rects[i+1:]) for i,(box,_) in enumerate(result)]
+
+
+
 def legacy_tail(rect, target, obstacles):
     # Preserve the exact geometry of manuscripts predating book metadata.
     left, top, right, bottom = rect
@@ -219,7 +279,7 @@ def legacy_tail(rect, target, obstacles):
     return None
 
 
-def directed_tail(rect, target, obstacles, canvas_size):
+def directed_tail(rect, target, obstacles, canvas_size, *, close=False):
     '''Return a triangle joined to the side facing the mouth, clear of protected areas.'''
     left, top, right, bottom = rect
     tx, ty = target
@@ -245,6 +305,10 @@ def directed_tail(rect, target, obstacles, canvas_size):
         # Try nearby attachment points before shortening a pointer at an obstruction.
         limit = max(0,span//2-half-10)
         bases = dict.fromkeys([base, mid+limit, mid-limit, mid, mid+limit//2, mid-limit//2])
+        if close:
+            # Prefer an attachment level with the mouth over a long oblique spike.
+            bound=min(limit,round(span*.30))
+            bases=[mid+max(-bound,min(bound,across-mid)),base,mid]
         for length in range(min(120,distance), 2, -1):
             for start in bases:
                 end = round(start+(across-start)*length/distance)
@@ -265,7 +329,7 @@ def balloon_rect(d, box):
     return left, y, left+bw, y+bh
 
 
-def balloon(canvas, d, box, target, obstacles=None, *, legacy=False):
+def balloon(canvas, d, box, target, obstacles=None, *, legacy=False, close=False):
     x, y, w, h = box
     lines, size, step, leading, bw, bh = fit(d, w, h)
     left, top = x+(w-bw)//2, y
@@ -280,7 +344,7 @@ def balloon(canvas, d, box, target, obstacles=None, *, legacy=False):
     if not caption and not d.get('offscreen'):
         rect = (left,top,right,bottom)
         triangle = (legacy_tail(rect, target, obstacles) if legacy else
-                    directed_tail(rect, target, obstacles or [], canvas.size))
+                    directed_tail(rect, target, obstacles or [], canvas.size, close=close))
     tip = triangle[1] if triangle else None
     x0 = min(left,tip[0] if tip else left)-stroke
     x1 = max(right,tip[0] if tip else right)+stroke
@@ -402,6 +466,124 @@ def reading_warnings(panel, rects):
         earlier.append((n,center_x))
 
 
+def project_faces(panel, source, size, warnings):
+    """Match ImageOps.fit's crop in normalized source coordinates."""
+    sw, sh = source
+    w, h = size
+    ax, ay = panel.get('cropAnchor', [.5, .5])
+    scale = max(w/sw, h/sh)
+    cw, ch = w/(sw*scale), h/(sh*scale)
+    x, y = ax*(1-cw), ay*(1-ch)
+    result = []
+    for n, f in enumerate(panel.get('faceAvoid', []), 1):
+        if f.get('space') != 'source':
+            result.append(dict(f, number=n))
+            continue
+        left, top = max(x, f['x']), max(y, f['y'])
+        right = min(x+cw, f['x']+f['w'])
+        bottom = min(y+ch, f['y']+f['h'])
+        visible = max(0, right-left)/f['w'] * (max(0, bottom-top)/f['h'])
+        if visible <= .8 + 1e-9:
+            warnings.append(f"{panel['index']}コマ目：原画の顔保護範囲{n}が切り抜きで"
+                            f"{1-visible:.0%}欠けます。cropAnchor または枠の比率を見直してください。")
+        if right > left and bottom > top:
+            result.append(dict(number=n, x=(left-x)/cw, y=(top-y)/ch, w=(right-left)/cw, h=(bottom-top)/ch))
+    return result
+
+
+def free_position(old, obstacles, bounds, order, centers):
+    """Sweep integer body origins. Free intervals only change at obstacle edges."""
+    from math import ceil, floor
+    x0, y0, r, b = old
+    bw, bh = r-x0, b-y0
+    left, top, right, bottom = bounds
+    right -= bw
+    bottom -= bh
+    if right < left or bottom < top:
+        return None
+    # Each obstacle excludes an inclusive interval of possible origins on each axis.
+    regions = [(floor(l-bw)+1, ceil(r)-1, floor(t-bh)+1, ceil(b)-1)
+               for l,t,r,b in obstacles]
+    xs = {left, right, x0, (left+right)//2}
+    for center in centers:
+        xs.update((floor(center-bw/2), ceil(center-bw/2)))
+    for l, r, _, _ in regions:
+        xs.update((l-1, r+1))
+    best = None
+    for x in xs:
+        if not left <= x <= right:
+            continue
+        y = top
+        for lo, hi in sorted((t,b) for l,r,t,b in regions if l <= x <= r) + [(bottom+1,bottom+1)]:
+            if y > bottom:
+                break
+            if lo > y:
+                new_y = min(max(y,y0),lo-1,bottom)
+                score = (order(x+bw/2), (x-x0)**2+(new_y-y0)**2, x, new_y)
+                if best is None or score < best:
+                    best = score
+            y = max(y,hi+1)
+    if best is not None:
+        x,y = best[-2:]
+        return (x,y,x+bw,y+bh)
+
+
+def final_boxes(panel, voices, boxes, faces, w, h, rtl, upper, lower, warnings):
+    """Check actual bodies after speaker placement, including fixed caption bodies."""
+    if not faces or not boxes:
+        return boxes
+    # Remove binary roundoff at pixel boundaries (e.g. (.2+.1)*1000).
+    protected = [(round(f['x']*w,8), round(f['y']*h,8),
+                  round((f['x']+f['w'])*w,8), round((f['y']+f['h'])*h,8)) for f in faces]
+    rects = [balloon_rect(d,box) for d,(box,_) in zip(voices,boxes,strict=True)]
+    bounds = (22,34+upper,w-22,h-34-lower)
+    # Pillow paints both endpoints. Use half-open pixel extents for the ink.
+    def ink(rect):
+        l,t,r,b = rect
+        return l,t,r+1,b+1
+
+    def overlaps(rect):
+        return any(intersects(ink(rect),f) > 0 for f in protected)
+
+    # Revisit a blocked balloon if another one vacated its only safe slot.
+    for _ in voices:
+        changed = False
+        for i,old in enumerate(rects):
+            if not overlaps(old):
+                continue
+            def order(cx):
+                if voices[i].get('letteringKind') == 'caption':
+                    return 0
+                return sum((cx-(r[0]+r[2])/2)*(j-i)*(1 if rtl else -1) < 0
+                           for j,r in enumerate(rects) if i!=j and voices[j].get('letteringKind')!='caption')
+            occupied = [(l-12,t-12,r+12,b+12) for j,(l,t,r,b) in enumerate(rects) if j!=i]
+            # Expand the forbidden origin range for the inclusive right/bottom pixel.
+            avoid = [(l-1,t-1,r,b) for l,t,r,b in protected]
+            centers = [(r[0]+r[2])/2 for j,r in enumerate(rects) if j != i]
+            new = free_position(old, avoid+occupied, bounds, order, centers)
+            if new is not None:
+                rects[i] = new
+                changed = True
+        if not changed:
+            break
+
+    result = []
+    captions = len(panel.get('captions',[]))
+    for i, ((box,_),r) in enumerate(zip(boxes,rects,strict=True)):
+        _,_,width,height = box
+        box = (r[0]-(width-(r[2]-r[0]))//2, r[1], width, height)
+        actual = balloon_rect(voices[i],box)
+        hits = [str(faces[j].get('number',j+1)) for j,f in enumerate(protected)
+                if intersects(ink(actual),f)>0]
+        if hits:
+            label = f'地の文{i+1}' if i<captions else f'台詞{i+1-captions}'
+            warnings.append(f"{panel['index']}コマ目：{label}が顔保護範囲{','.join(hits)}と重なります。"
+                            "現在の大きさと他の文字の位置では回避できません。改行・切り抜き・保護範囲を確認してください。")
+        result.append((box,protected+rects[:i]+rects[i+1:]))
+    return result
+
+
+
 def compose(ir, sources, folder):
     page = Image.new('RGB', PAGE, WHITE)
     draw = ImageDraw.Draw(page)
@@ -415,7 +597,8 @@ def compose(ir, sources, folder):
         art = read_png(path)
         if ir['page'].get('colorMode') == 'monochrome' or panel.get('colorMode') == 'monochrome':
             art = ImageOps.grayscale(art).convert('RGB')
-        tile = ImageOps.fit(art, (w,h), method=Image.Resampling.LANCZOS)
+        tile = ImageOps.fit(art, (w,h), method=Image.Resampling.LANCZOS,
+                            centering=tuple(panel.get('cropAnchor',[.5,.5])))
         voices = [dict(text=c, letteringKind='caption') for c in panel.get('captions',[])] + panel['dialogue']
         mouths = {a['name']:a.get('mouth',[.5,.77]) for a in panel['actors']}
         # Reserve only the occupied cover text bands. Mouth and face coordinates
@@ -429,8 +612,15 @@ def compose(ir, sources, folder):
                 lower = h-3398
             elif ir['footer'].get('center'):
                 lower = h-3456
+        faces = project_faces(panel, art.size, (w,h), warnings)
         boxes = placements(voices, w, h, ir['page']['readingOrder']=='rtl',
-                           panel.get('faceAvoid', []), upper, lower)
+                           faces, upper, lower)
+        original=boxes
+        if not cover and faces and (book or any(d.get('nearSpeaker') for d in voices)):
+            eligible=voices if book else [dict(d,nearSpeaker=d.get('nearSpeaker',False)) for d in voices]
+            boxes=near_speakers(eligible,boxes,panel['actors'],faces,w,h,ir['page']['readingOrder']=='rtl')
+        boxes = final_boxes(panel, voices, boxes, faces, w, h, ir['page']['readingOrder']=='rtl',
+                            upper, lower, warnings)
         rects = [balloon_rect(d, box) for d,(box,_) in zip(voices,boxes,strict=True)]
         if ir['page']['readingOrder'] == 'rtl':
             warnings.extend(reading_warnings(panel, rects[len(panel.get('captions', [])):]))
@@ -442,7 +632,8 @@ def compose(ir, sources, folder):
                 obstacles.append((0,0,w,upper))
             if lower:
                 obstacles.append((0,h-lower,w,h))
-            balloon(tile, d, box, (round(w*mx), round(h*my)), obstacles, legacy=not book)
+            moved=box!=original[i][0]
+            balloon(tile, d, box, (round(w*mx), round(h*my)), obstacles, legacy=not book and not moved, close=moved)
         if not cover:
             ImageDraw.Draw(tile).rectangle((0,0,w-1,h-1), outline=BLACK, width=9)
         page.paste(tile,(l,t))

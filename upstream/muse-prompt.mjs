@@ -1,4 +1,4 @@
-// Adapted from nano-banana-pro. Copyright (c) 2026 FURU / FURUYAN1234, MIT (see LICENSE).
+// Adapted from nano-banana-pro. Copyright (c) 2026 FURU, MIT (see LICENSE).
 import { media, edges, cameraText, frameLabels } from './muse-directions.mjs';
 
 const unique = values => [...new Set(values.filter(Boolean))];

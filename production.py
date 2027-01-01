@@ -1,4 +1,4 @@
-"""Local-only Anima dispatch and immutable work revisions."""
+"""Profile-based panel dispatch and immutable work revisions."""
 import hashlib
 import json
 import os
@@ -107,16 +107,14 @@ def prompt_for(p):
     return prompt
 
 
-def sd_command(work,p,size,seed,out):
+def sd_command(work,p,size,seed,out,config=None):
     if len(size)!=2 or any(type(v)!=int or not 256<=v<=2048 or v%8 for v in size):
         raise ValueError('size は [幅,高さ]、各256〜2048、8の倍数')
     if type(seed)!=int or not 0<=seed<2**31:
         raise ValueError('seed は0〜2147483647')
     prompt=prompt_for(p)
-    profile=os.environ.get('FURU_ANIMA_PROFILE')
-    if not profile:
-        raise ValueError('FURU_ANIMA_PROFILE にVMのAnima設定を指定してください')
-    config=json.loads(Path(profile).read_text(encoding='utf-8-sig'))
+    if config is None:
+        config=read_profile()
     exe=Path(config['executable'])
     if not exe.is_absolute() or not exe.is_file() or exe.suffix.lower() in ('.bat','.cmd'):
         raise ValueError('Anima executable must be an absolute local executable')
@@ -144,7 +142,33 @@ def sd_command(work,p,size,seed,out):
     return [*cmd,'-W',str(size[0]),'-H',str(size[1]),'-s',str(seed),'-p',prompt,'-o',str(out)]
 
 
-def generate(work_id, panel_ir, size, seed=None):
+def read_profile():
+    profile=os.environ.get('FURU_ANIMA_PROFILE')
+    if not profile:
+        raise ValueError('FURU_ANIMA_PROFILE に作画設定を指定してください')
+    return json.loads(Path(profile).read_text(encoding='utf-8-sig'))
+
+
+def comfy_settings():
+    local=HERE/'comfyui.local.json'
+    if os.environ.get('FURU_COMFY_URL'):
+        return dict(url=os.environ['FURU_COMFY_URL'],transport='muse')
+    if local.is_file():
+        config=json.loads(local.read_text(encoding='utf-8-sig'))
+    else:
+        config=read_profile()
+    if not config.get('comfyui_url'):
+        raise ValueError('Connect your PC first. See SETUP.md / ComfyUI')
+    return dict(url=config['comfyui_url'],transport=config.get('comfyui_transport','muse'))
+
+
+def generate(work_id, panel_ir, size, seed=None, profile='sd-cli', model=None, reference_id=None):
+    if 'comfyRef' in panel_ir or 'reference_id' in panel_ir:
+        raise ValueError('Use the separate reference_id argument')
+    if reference_id is not None and profile not in ('qwen','comfyui'):
+        raise ValueError('PC reference_id requires Qwen Image 2.1 Turbo. VM uses snapRef.')
+    if (profile=='comfyui') != (model is not None) or (model is not None and not model.strip()):
+        raise ValueError('Use profile=comfyui with one model name or ID')
     prepared=normalize(panel_ir,True)
     p=prepared['ir']['panels'][0]
     work=folder(work_id)
@@ -153,21 +177,41 @@ def generate(work_id, panel_ir, size, seed=None):
     with serial():
         rev=Path(tempfile.mkdtemp(dir=work,prefix=f"panel-{p['index']}-"))
         out=rev/'art.png'
-        cmd=sd_command(work,p,size,seed,out)
-        # No shell, no process arguments supplied by the MCP caller apart from typed values.
-        result=subprocess.run(cmd, stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,
-                              stderr=subprocess.DEVNULL,timeout=1800,cwd=rev)
-        if result.returncode or out.is_symlink() or not out.is_file():
-            raise ValueError(f'Anima failed ({result.returncode}). 前回の絵は維持しました')
+        extra={}
+        if profile=='sd-cli':
+            cmd=sd_command(work,p,size,seed,out)
+            # No shell, no process arguments supplied by the MCP caller apart from typed values.
+            result=subprocess.run(cmd, stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,
+                                  stderr=subprocess.DEVNULL,timeout=1800,cwd=rev)
+            if result.returncode or out.is_symlink() or not out.is_file():
+                raise ValueError(f'Anima failed ({result.returncode}). 前回の絵は維持しました')
+            prompt=cmd[-3]
+        else:
+            from comfy_client import draw
+            from comfy_profiles import MODELS
+            if profile not in MODELS and profile!='comfyui':
+                raise ValueError('ComfyUI profile unavailable')
+            if p.get('snapRef') is not None or p.get('loras'):
+                raise ValueError('SnapRef / LoRA は sd-cli 専用です')
+            prompt=prompt_for(p)
+            config=dict(**comfy_settings(),model=model or profile,fixed=profile!="comfyui")
+            if reference_id is not None:
+                ref=safe(work,reference_id).with_suffix('.png')
+                if ref.is_symlink() or not ref.is_file() or ref.resolve().parent!=work or ref.stat().st_size>16*1024**2:
+                    raise ValueError('Use an approved PNG in this work (up to 16 MiB)')
+                config['reference']=worker([os.getenv('FURU_RENDER_PYTHON',sys.executable),'-B',str(HERE/'comfy_client.py')],dict(path=str(ref)))
+            extra=draw(config,prompt,size,seed,out)
+            if reference_id is not None:
+                extra.update(reference_id=reference_id,reference_sha256=config['reference']['sha256'])
         render(image=str(out),size=size)
-        json_write(rev/'source.json',dict(panel_ir=panel_ir,seed=seed,size=size,prompt=cmd[-3],
+        json_write(rev/'source.json',dict(panel_ir=panel_ir,seed=seed,size=size,prompt=prompt,**extra,
                                           sha256=hashlib.sha256(out.read_bytes()).hexdigest()))
         # Publish only after complete decoding and metadata persistence.
         pointer=work/f"panel-{p['index']}.current"
         temp=rev/'pointer'
         temp.write_text(rev.name,encoding='ascii')
         temp.replace(pointer)
-    return dict(path=str(out),revision=rev.name,seed=seed,warnings=prepared['warnings'])
+    return dict(path=str(out),revision=rev.name,seed=seed,warnings=prepared['warnings'],**extra)
 
 
 def source(work,p):

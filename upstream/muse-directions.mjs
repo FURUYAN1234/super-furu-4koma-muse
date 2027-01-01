@@ -1,4 +1,4 @@
-// Adapted from nano-banana-pro. Copyright (c) 2026 FURU / FURUYAN1234, MIT (see LICENSE).
+// Adapted from nano-banana-pro. Copyright (c) 2026 FURU, MIT (see LICENSE).
 // Short drawing directions. Keep the keys in sync with EMOTION_STYLES (tested).
 export const media = {
   NORMAL: '通常の漫画。Gペンの強弱、鋭い抜きと明快な面の塗り。線を均一にしない',

@@ -288,3 +288,101 @@ def page_checks(out, page_path):
 if __name__ == '__main__':
     cells(Path(sys.argv[1]))
     page_checks(Path(sys.argv[1]), Path(sys.argv[2]))
+
+def speech_checks():
+    from lettering import near_speakers, placements, balloon_rect, intersects
+    w,h=2100,1050
+    for rtl in (True,False):
+        actors=[dict(name='A',mouth=[.73 if rtl else .27,.55]),dict(name='B',mouth=[.27 if rtl else .73,.55])]
+        faces=[dict(x=x,y=.3,w=.16,h=.34) for x in (.19,.65)]
+        voices=[dict(speaker='A',text='本当？'),dict(speaker='B',text='うん。')]
+        boxes=placements(voices,w,h,rtl,faces)
+        moved=near_speakers(voices,boxes,actors,faces,w,h,rtl)
+        r=[balloon_rect(d,b) for d,(b,_) in zip(voices,moved)]
+        assert (r[0][0]>r[1][0])==rtl and not intersects(*r)
+        for i,(a,b) in enumerate(zip(boxes,moved)):
+            assert a[0]!=b[0]
+            assert not any(intersects(r[i],f) for f in b[1])
+        for extras in [dict(letteringKind='caption'),dict(offscreen=True),dict(nearSpeaker=False),dict(members=['A','B']),dict(balloonPosition='top-left')]:
+            text=[dict(voices[0],**extras),voices[1]]
+            old=placements(text,w,h,rtl,faces)
+            new=near_speakers(text,old,actors,faces,w,h,rtl)
+            assert old[0][0]==new[0][0]
+    print('PASS near speech, two speakers, face clearance, reading direction, unchanged caption/offscreen/pinned/group')
+
+speech_checks()
+
+
+
+def single_page_checks():
+    from unittest.mock import patch
+    from tempfile import TemporaryDirectory
+    import lettering
+    with TemporaryDirectory() as tmp:
+        out=Path(tmp)
+        png=out/'input.png'
+        Image.new("RGB",(400,400),"lightgray").save(png)
+        panels=[dict(index=i+1,rect=dict(x=0,y=i/4,w=1,h=.25),actors=[dict(name='A',mouth=[.45,.55])],
+                     faceAvoid=[dict(x=.36,y=.22,w=.17,h=.46)],dialogue=[dict(text='会話',speaker='A',nearSpeaker=True)])
+                for i in range(4)]
+        panels[1]['dialogue'][0].update(letteringKind='caption')
+        panels[2]['dialogue'][0].pop('nearSpeaker')
+        panels[3]['actors'][0].pop('mouth')
+        ir=dict(panels=panels,page=dict(readingOrder='rtl'),footer={})
+        with patch.object(lettering,'balloon',wraps=lettering.balloon) as ink:
+            compose(ir,[png]*4,out)
+            assert [(k.kwargs['legacy'],k.kwargs['close']) for k in ink.call_args_list]==[(False,True),(True,False),(True,False),(True,False)]
+    print('PASS single page explicit speech only, missing mouth and captions preserved')
+
+single_page_checks()
+
+def face_checks():
+    from lettering import final_boxes, project_faces, placements, balloon_rect, intersects
+    w,h=1112,998
+    d=dict(text='もうすぐ日が昇ります。',balloonPosition='bottom-right',nearSpeaker=True)
+    band=[dict(x=.03,y=.12,w=.94,h=.67)]
+    split=[dict(x=0,y=.12,w=.39,h=.67),dict(x=.61,y=.12,w=.39,h=.67)]
+    def run(faces,initial=None):
+        boxes=initial or placements([d],w,h,True,faces)
+        notes=[]
+        out=final_boxes(dict(index=3),[d],boxes,faces,w,h,True,0,0,notes)
+        return balloon_rect(d,out[0][0]),notes
+    rect,notes=run(band)
+    assert len(notes)==1 and '3コマ目' in notes[0] and '台詞1' in notes[0] and '重な' in notes[0]
+    rect,notes=run(split)
+    assert not notes and .39*w<=rect[0]<rect[2]<=.61*w
+    # Neither corners nor the panel center fit. The only opening is off center.
+    slot=[dict(x=0,y=0,w=.19,h=1),dict(x=.395,y=0,w=.605,h=1)]
+    rect,notes=run(slot)
+    assert not notes and .19*w<=rect[0]<rect[2]<=.395*w,rect
+    notes=[]
+    p=dict(index=4,faceAvoid=[dict(space='source',x=.2,y=.1,w=.2,h=.5)])
+    visible=project_faces(p,(2000,1000),(1000,1000),notes)
+    assert len(notes)==1 and '25%' in notes[0] and abs(visible[0]['w']-.3)<1e-6
+    assert visible[0]['x']==0 and p['faceAvoid'][0]['x']==.2
+    notes.clear()
+    assert project_faces(dict(p,cropAnchor=[1,0]),(2000,1000),(1000,1000),notes)==[]
+    assert len(notes)==1 and '100%' in notes[0]
+    notes.clear()
+    assert project_faces(dict(p,cropAnchor=[0,0]),(2000,1000),(1000,1000),notes) and not notes
+    panel_faces=project_faces(dict(index=4,faceAvoid=split),(1000,3000),(w,h),notes)
+    assert panel_faces==[dict(f,number=n) for n,f in enumerate(split,1)] and not notes
+    mixed=dict(index=3,faceAvoid=[dict(space='source',x=0,y=0,w=.1,h=1),dict(x=0,y=0,w=1,h=1)])
+    remaining=project_faces(mixed,(2000,1000),(1000,1000),notes)
+    assert len(notes)==1 and '範囲1' in notes[0] and '100%' in notes[0]
+    assert '範囲2と重な' in run(remaining)[1][0]
+    assert 'number' not in mixed['faceAvoid'][1]
+    # A 132px body paints 133 pixels with Pillow. Test exact fit and one pixel less.
+    for end in (.433,.432):
+        voice=dict(text='あ')
+        limits=[dict(x=x,y=0,w=width,h=1) for x,width in [(0,.2),(.2,.1),(end,1-end)]]
+        initial=placements([voice],1000,1000,True,limits)
+        notes=[]
+        final=final_boxes(dict(index=1),[voice],initial,limits,1000,1000,True,0,0,notes)
+        assert bool(notes)==(end==.432)
+        if not notes:
+            assert balloon_rect(voice,final[0][0])[:3]==(300,34,432)
+    print('PASS original range numbers and exact fit including ink edge')
+    print('PASS wide band, split eyes, displaced slot, source crop and compatibility')
+
+face_checks()

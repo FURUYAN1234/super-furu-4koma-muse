@@ -1,6 +1,11 @@
-# Muse の仮想環境へのセットアップ ｜ v0.0.5
+# Muse の仮想環境へのセットアップ ｜ v0.0.9
 
-ZIP を Muse に添付し「設定して。AGENTS.md を読んで、見本の１ページまで確認して」と頼めます。以下は AI エージェントが **Muse の Linux 仮想環境内で** 実行する手順です。PC 側へのインストールはありません。作画は Anima を直接実行するので、画像生成 API の契約・キー入力・API 設定画面は不要です。Muse の利用条件、VM の空き容量や通信の制限は適用されます。
+## 使い方を選ぶ
+
+- **① Muse だけ**　下記の手順で VM 内の Anima を設定します。PC 側の操作はありません。
+- **② PC の GPU も使う**　基本設定後に [PC 接続ガイド](COMFYUI.md) の初回準備へ進みます。PC モデルを指定したときだけ接続します。
+
+ZIP を Muse に添付し「設定して。AGENTS.md を読んで、見本の１ページまで確認して」と頼めます。以下は AI エージェントが **Muse の Linux 仮想環境内で** 実行する手順です。①では PC 側へのインストールはありません。作画は Anima を直接実行するので、画像生成 API の契約・キー入力・API 設定画面は不要です。Muse の利用条件、VM の空き容量や通信の制限は適用されます。
 
 展開直後、仮想環境や設定ファイルを作る前に `python3.12 -B verify_package.py` を実行し、一覧との一致を確認してください。
 
@@ -23,7 +28,7 @@ ZIP を新しい作業フォルダーに展開し、`server.py` がある階層�
 )
 ```
 
-`~/anima/bin-lowmem/sd-cli --version` と `~/anima` のモデルを確認。参照画像を使うときだけ、同じ検証済みスクリプトに `--snapref` を付けて追加します。別の場所なら `ANIMA_HOME` にその絶対パスを設定します。
+`~/anima/bin-lowmem/sd-cli --version` と `~/anima` のモデルを確認。VM の Anima で参照画像を使うときだけ、同じ検証済みスクリプトに `--snapref` を付けて追加します。別の場所なら `ANIMA_HOME` にその絶対パスを設定します。
 
 ## 2. Python と日本語フォント
 
@@ -81,7 +86,7 @@ Muse の MCP 設定に stdio サーバーとして登録する。
 ```
 
 
-生成した `mcp.local.json` の `mcpServers` 内の `furu-4koma` だけを、Muse が使用する VM 内の MCP 設定へ追加します。他のサーバーは保持します。上の例に加え、生成ファイルの `FURU_FONT` と `PATH` も引き継ぎます。MCP を再接続し、初期化結果が 0.0.5 で、`generate_panel` と `assemble_page` が両方見えるか調べます。登録機能を使えないセッションでは、接続済みと報告せず、VM の MCP 設定を確認してください。
+生成した `mcp.local.json` の `mcpServers` 内の `furu-4koma` だけを、Muse が使用する VM 内の MCP 設定へ追加します。他のサーバーは保持します。上の例に加え、生成ファイルの `FURU_FONT` と `PATH` も引き継ぎます。MCP を再接続し、初期化結果が 0.0.9 で、`generate_panel`、`assemble_page`、`list_comfy_models` が見えるか調べます。同じ版番号の先行検証版と区別するため、tools/list の generate_panel.inputSchema.properties に reference_id があることも確認します。登録機能を使えないセッションでは、接続済みと報告せず、VM の MCP 設定を確認してください。
 
 ## 5. ２段階で検査する
 
@@ -89,10 +94,11 @@ Muse の MCP 設定に stdio サーバーとして登録する。
 node ir.mjs < examples/page.json
 TEST_ROOT="$(mktemp -d)" .venv/bin/python -B tests/check.py
 TEST_ROOT="$(mktemp -d)" .venv/bin/python -B tests/choices.py
+.venv/bin/python -B tests/comfy_check.py
 ```
 
 1. `MCP stdio + assembly passed` と `PASS watermark` を確認。後者は制作前の質問・右下の表記・ロゴと警告の検査です。前者は接続と組版の確認。検査用の絵を使う接続・組版試験です。
-2. 下の制作前の選択を聞き、見本「始発を待つ」の `examples/station.json` のコピーに回答を反映します。`node ir.mjs < コピーのファイル名` の出力の `ir.panels` を順に `generate_panel` へ渡します。１ページ共通の未使用 `work_id`、`panel_ir`、`size` と整数の `seed` を指定。１〜４コマ目の検証例は順に `[512,400]`、`[384,512]`、`[768,288]`、`[704,360]`、seed は 1351〜1354。まず１枚を開き、成功後に残りを１コマずつ作画。各 `revision` を該当コマに記録し、同じ `work_id` と原稿 `ir` で `assemble_page` を実行します。`warnings` を読み、縮小画像と `page` の A4 原寸を開き、日本語、読み順、顔、文字切れを確認します。チャットには両方を添えます。
+2. 下の制作前の選択を聞き、見本「始発を待つ」の `examples/station.json` のコピーに回答を反映します。`node ir.mjs < コピーのファイル名` の出力の `ir.panels` を順に `generate_panel` へ渡します。１ページ共通の未使用 `work_id`、`panel_ir`、`size` と整数の `seed` を指定。PC 作画なら [PC の設定と参照手順](COMFYUI.md) に沿って profile、必要なら model と reference_id を追加します。VM の１〜４コマ目の検証例は順に `[512,400]`、`[384,512]`、`[768,288]`、`[704,360]`、seed は 1351〜1354。PC では各辺を16の倍数（４コマ目なら [704,368] など）にします。まず１枚を開き、成功後に残りを１コマずつ作画。各 `revision` を該当コマに記録し、同じ `work_id` と原稿 `ir` で `assemble_page` を実行します。`warnings` を読み、縮小画像と `page` の A4 原寸を開き、日本語、読み順、顔、文字切れを確認します。チャットには両方を添えます。
 
 ## 6. 制作を始める
 
@@ -100,4 +106,7 @@ TEST_ROOT="$(mktemp -d)" .venv/bin/python -B tests/choices.py
 
 ## 初回の見本と制作前の選択
 
-見本の実作画にも [制作前の質問](skills/4koma-production/SKILL.md) を適用します。ウォーターマークの有無、付ける場合の既定文または任意文、タイトルをフォントで組むかロゴをデザインするかを確認し、回答を反映してから作画します。未回答なら接続とオフライン検査まで進めて、実作画は回答を待ちます。実作画用は構図の指示を加えた `examples/station.json`、オフライン試験用は `examples/page.json` です。
+見本の実作画にも [制作前の質問](skills/4koma-production/SKILL.md) を適用します。句点の有無と「参照画像はありますか」、ウォーターマークの有無、付ける場合の既定文または任意文、タイトルをフォントで組むかロゴをデザインするかを確認し、回答を反映してから作画します。未回答なら接続とオフライン検査まで進めて、実作画は回答を待ちます。実作画用は構図の指示を加えた `examples/station.json`、オフライン試験用は `examples/page.json` です。
+
+## 旧版から組版だけ更新する場合
+新しいフォルダーで展開検査後、既存の furu-4koma の設定を控え、同じ Python、FURU_WORKS、フォント、モデルと接続先を保持。旧版を残したまま登録の server.py を新版に向け、接続し直して初期化結果 0.0.9 を確認します。制作スキルも新しいものを使います。既存の採用 revision を指定した原稿のコピーで assemble_page だけを実行。設定や作品は上書きせず、うまくいかなければ控えた登録に戻します。

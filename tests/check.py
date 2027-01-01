@@ -47,15 +47,60 @@ def bad(change, needle):
     raise AssertionError('Unexpectedly accepted '+needle)
 
 
+def layout_checks():
+    def page_with(rects):
+        draft=copy.deepcopy(sample)
+        draft['page']['panelCount']=len(rects)
+        draft['panels']=[dict(index=i,actors=[],action='空の駅',rect=dict(zip(('x','y','w','h'),r))) for i,r in enumerate(rects,1)]
+        return draft
+    def rects(result):
+        return [p['rect'] for p in result['ir']['panels']]
+    def complete(result):
+        cells=rects(result)
+        assert abs(sum(r['w']*r['h'] for r in cells)-1)<1e-8
+        assert normalize(result['ir'])['ir']==result['ir']
+    gap=page_with([(.48,0,.52,.3),(.56,.32,.44,.32),(0,.32,.52,.34),(0,.68,1,.32)])
+    fixed=normalize(gap)
+    complete(fixed)
+    a,b,c,d=rects(fixed)
+    assert a['x']==0 and a['w']==1 and b['y']==c['y'] and b['h']==c['h'] and c['w']==b['x']
+    assert any('自動調整' in w for w in fixed['warnings'])
+    gap['page']['layoutMode']='manual'
+    assert rects(normalize(gap))==[p['rect'] for p in gap['panels']]
+    tall=page_with([(.52,0,.48,.65),(0,0,.5,.3),(0,.32,.5,.33),(0,.67,1,.33)])
+    result=normalize(tall)
+    complete(result)
+    a,b,c,d=rects(result)
+    assert abs(a['h']-b['h']-c['h'])<1e-8 and a['x']==c['w']==b['w']
+    for count in range(4,9):
+        for order in ('rtl','ltr'):
+            draft=page_with([(0,i/count,1,1/count) for i in range(count)])
+            widths=[[3,2]]*((count-1)//2)+([[1]] if count%2 else [[2,1]])
+            draft['page'].update(layoutMode='rows',readingOrder=order,layoutRows=[dict(height=i%2+2,widths=ws) for i,ws in enumerate(widths)])
+            for p in draft['panels']:del p['rect']
+            result=normalize(draft)
+            complete(result)
+            assert (rects(result)[0]['x']>0)==(order=='rtl')
+    bad(lambda s,p:s['page'].update(layoutMode='rows',layoutRows=[dict(height=1,widths=[1])]),'コマ数')
+    bad(lambda s,p:s['page'].update(layoutMode='rows',layoutRows=[dict(height=1,widths=[1,0,2,1])]),'正の数')
+    bad(lambda s,p:p.update(cropAnchor=[1,2]),'cropAnchor')
+    bad(lambda s,p:p['dialogue'][0].update(nearSpeaker=1),'nearSpeaker')
+    print('PASS 4-8 rows, RTL/LTR, stepped, manual, gap repair, invalid input',flush=True)
+
+
+
 def validation():
+    layout_checks()
     skill=(ROOT/'skills/4koma-production/SKILL.md').read_text(encoding='utf8')
     opening=skill.split('## 制作開始時に確認すること')[1].split('## 制作手順')[0]
     for phrase in ('扉絵に作者名を記載しますか','吹き出しの文末に句点を付けますか',
+                   '参照画像はありますか','作画の依頼ごと','プロンプトのみ','reference_id',
                    '再質問しない','全ページの全吹き出し','モノローグ','caption'):
         assert phrase in opening, phrase
     bad(lambda ir,p: ir.update(book=dict(page=3,total=2,hasCover=False)), 'book')
     bad(lambda ir,p: ir.update(book=dict(page=1,total=2,hasCover=True)), '扉絵')
     bad(lambda ir,p: ir.update(book=dict(page=1,total=2,hasCover=False,author=2)), 'author')
+    bad(lambda ir,p: p.update(faceAvoid=[dict(x=0,y=0,w=1,h=1,space='other')]),'faceAvoid')
     bad(lambda ir,p: p.update(faceAvoid=[dict(x=.7,y=0,w=.4,h=1)]),'faceAvoid')
     bad(lambda ir,p: p.update(faceAvoid=[dict(x=0,y=0,w=0,h=1)]),'faceAvoid')
     bad(lambda ir,p: p['dialogue'][0].update(balloonPosition='middle'), 'balloonPosition')
@@ -123,10 +168,13 @@ async def main():
     async with stdio_client(params) as streams,ClientSession(*streams) as client:
         init=await client.initialize()
         print(init.serverInfo,flush=True)
-        assert init.serverInfo.version==(ROOT/'VERSION').read_text().strip()=='0.0.5'
+        assert init.serverInfo.version==(ROOT/'VERSION').read_text().strip()=='0.0.9'
         tools=(await client.list_tools()).tools
-        assert {t.name for t in tools}=={'generate_panel','assemble_page'}
-        assert all(not t.annotations.openWorldHint for t in tools)
+        assert {t.name for t in tools}=={'generate_panel','assemble_page','list_comfy_models'}
+        assert {t.name:t.annotations.openWorldHint for t in tools}=={'generate_panel':True,'assemble_page':False,'list_comfy_models':True}
+        schema=next(t for t in tools if t.name=='generate_panel').inputSchema
+        assert schema['properties']['profile']['default']=='sd-cli'
+        assert set(schema['properties']['profile']['enum'])=={'sd-cli','anima-turbo','hakushi','wai','nova','qwen','comfyui'}
         async def call(name,err=False,**kw):
             response=await client.call_tool(name,{'work_id':'offline',**kw})
             assert response.isError==err, response.content[0].text
@@ -200,6 +248,15 @@ async def main():
         revised=await call('assemble_page',ir=body)
         saved=json.loads(Path(revised.structuredContent['page']).with_name('assembly.json').read_text(encoding='utf8'))
         assert saved['ir']['book']==body['book'] and saved['ir']['panels'][0]['dialogue'][0]['balloonPosition']=='bottom-left'
+        guarded=copy.deepcopy(body)
+        guarded['panels'][0]['faceAvoid']=[dict(x=0,y=0,w=1,h=1,space='source'),dict(x=0,y=0,w=.02,h=.02,space='source')]
+        checked=(await call('assemble_page',ir=guarded)).structuredContent
+        assert any('1コマ目' in s and '重な' in s for s in checked['warnings']),checked
+        assert any('切り抜きで' in s for s in checked['warnings']),checked
+        snapshot=json.loads(Path(checked['page']).with_name('assembly.json').read_text(encoding='utf8'))
+        assert snapshot['warnings']==checked['warnings']
+        assert snapshot['ir']['panels'][0]['faceAvoid']==guarded['panels'][0]['faceAvoid']
+        print('PASS MCP face and crop warnings preserved in assembly.json',flush=True)
         # The mouth positions deliberately contradict the normal RTL lanes.
         ordered = copy.deepcopy(sample)
         p = ordered['panels'][0]

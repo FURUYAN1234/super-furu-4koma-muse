@@ -42,8 +42,10 @@ function panel(p,n,count) {
   check(p && typeof p==='object' && !Array.isArray(p), at('本文が必要です'));
   check(!p.snapRef||typeof p.snapRef==='string',at('参照名が不正です'));
   check(p.index===undefined || p.index===n, at('index と読順が不一致'));
+  if(p.cropAnchor!==undefined)check(Array.isArray(p.cropAnchor)&&p.cropAnchor.length===2&&
+    p.cropAnchor.every(n=>Number.isFinite(n)&&n>=0&&n<=1),at('cropAnchor は0〜1の [x,y]'));
   const {x,y,w,h}=p.rect??{};
-  check([x,y,w,h].every(Number.isFinite) && x>=0 && y>=0 && w>=.12 && h>=.12 &&
+  check([x,y,w,h].every(Number.isFinite) && x>=0 && y>=0 && w>=.12-1e-10 && h>=.12-1e-10 &&
         x+w<=1.00000001 && y+h<=1.00000001,at('rect は紙面内の正規化矩形で指定してください'));
   check(Array.isArray(p.actors) && p.actors.every(adult),at('actors 全員に氏名・adult:true が必要です。年齢と設定も確認してください'));
   const names=p.actors.map(a=>a.name);
@@ -54,11 +56,12 @@ function panel(p,n,count) {
   for(const a of p.actors) if(a.mouth!==undefined) check(Array.isArray(a.mouth)&&a.mouth.length===2 &&
     a.mouth.every(v=>Number.isFinite(v)&&v>=0&&v<=1),at('mouth は [x,y]'));
   if(p.faceAvoid!==undefined){
-    check(Array.isArray(p.faceAvoid) && p.faceAvoid.every(r=>r &&
+    check(Array.isArray(p.faceAvoid) && p.faceAvoid.every(r=>r && (r.space===undefined || r.space==="panel" || r.space==="source") &&
       [r.x,r.y,r.w,r.h].every(Number.isFinite) && r.x>=0 && r.y>=0 && r.w>0 && r.h>0 &&
-      r.x+r.w<=1.00000001 && r.y+r.h<=1.00000001),at('faceAvoid はコマ内の相対矩形の配列です'));
+      r.x+r.w<=1.00000001 && r.y+r.h<=1.00000001),at('faceAvoid は相対矩形の配列です。space は panel（既定）または source'));
   }
   for(const d of p.dialogue??[]) {
+    check(d.nearSpeaker===undefined||typeof d.nearSpeaker==='boolean',at('nearSpeaker は真偽値です'));
     check(d.balloonPosition===undefined ||
       ['top-left','top-right','bottom-left','bottom-right'].includes(d.balloonPosition),
       at('balloonPosition の隅指定を確認してください'));
@@ -81,6 +84,81 @@ function panel(p,n,count) {
   check(!p.breakout&&!p.foreground&&!p.bleedEdges?.length&&!p.rect.insetOf&&!p.rect.corners&&
     !Object.keys(p.rect.borders??{}).length&&!p.soundEffects?.length,at('この指定はPhase 2対象です。無視せず停止します'));
 }
+// Partition at clear horizontal cuts first; a tall panel can in turn flank stacked panels.
+function compact(panels) {
+  const planned=new Map();
+  function fill(items,box){
+    if(items.length===1){planned.set(items[0],box);return true}
+    for(const [axis,span] of [['y','h'],['x','w']]){
+      const groups=[];
+      for(const p of [...items].sort((a,b)=>a.rect[axis]-b.rect[axis])){
+        const start=p.rect[axis], end=start+p.rect[span], prev=groups.at(-1);
+        if(!prev || start>=prev.end-1e-8)groups.push({start,end,items:[p]});
+        else{prev.end=Math.max(prev.end,end);prev.items.push(p)}
+      }
+      if(groups.length===1)continue;
+      const sum=groups.reduce((s,g)=>s+g.end-g.start,0);
+      let origin=box[axis];
+      for(const g of groups){
+        const next=g===groups.at(-1)?box[axis]+box[span]:origin+box[span]*(g.end-g.start)/sum;
+        if(!fill(g.items,{...box,[axis]:origin,[span]:next-origin}))return false;
+        origin=next;
+      }
+      return true;
+    }
+    return false;
+  }
+  if(!fill(panels,{x:0,y:0,w:1,h:1}))return 'unchanged';
+  for(const [p,box] of planned)p.rect={...p.rect,...box};
+  return 'packed';
+}
+
+
+// Rectangles share boundaries. Only the renderer owns the physical gutter.
+function arrange(page, panels) {
+  const mode=page.layoutMode===undefined?'auto':page.layoutMode;
+  check(['auto','manual','rows'].includes(mode),'layoutMode は auto / manual / rows');
+  check(mode==='rows'||page.layoutRows===undefined,'layoutRows は layoutMode: rows で指定してください');
+  if(mode==='manual')return false;
+  const widthSum=items=>items.reduce((s,v)=>s+v,0);
+  let rows=[];
+  if(mode==='rows'){
+    check(Array.isArray(page.layoutRows)&&page.layoutRows.length>0&&page.layoutRows.length<=panels.length,'layoutRows が必要です');
+    let index=0;
+    for(const row of page.layoutRows){
+      const weights=row?.widths;
+      check(Array.isArray(weights)&&weights.length>0&&index+weights.length<=panels.length&&
+        [row.height,...weights].every(n=>Number.isFinite(n)&&n>0&&n<=10000),'各段の height と widths は正の数です');
+      const items=panels.slice(index,index+weights.length);
+      if(page.readingOrder!=='ltr')items.reverse();
+      rows.push({height:row.height,items,widths:page.readingOrder==='ltr'?weights:[...weights].reverse()});
+      index+=weights.length;
+    }
+    check(index===panels.length,'layoutRows のコマ数と本文が一致しません');
+  }else{
+    const area=widthSum(panels.map(p=>p.rect.w*p.rect.h));
+    if(Math.abs(1-area)<1e-8)return false; // includes complete stepped layouts
+    return compact(panels);
+  }
+  const total=widthSum(rows.map(r=>r.height));
+  let y=0;
+  for(const [j,row] of rows.entries()){
+    const bottom=j===rows.length-1?1:y+row.height/total;
+    const span=widthSum(row.widths);
+    let x=0;
+    for(const [i,p] of row.items.entries()){
+      const right=i===row.items.length-1?1:x+row.widths[i]/span;
+      const w=right-x,h=bottom-y;
+      check(w>=.12-1e-10&&h>=.12-1e-10,'段の高さ・コマ幅は本文の12%以上にしてください');
+      p.rect={...p.rect,x,y,w,h};
+      x=right;
+    }
+    y=bottom;
+  }
+  return false;
+}
+
+
 export function prepare(raw, single=false) {
   const ir=structuredClone(single?{page:{panelCount:1,colorMode:raw.colorMode,readingOrder:"rtl"},panels:[raw]}:raw);
   const {page,panels,cast=[]}=ir;
@@ -93,6 +171,12 @@ export function prepare(raw, single=false) {
   check(ir.title==null||typeof ir.title==='string','title が不正です');
   check(cast.every(a=>typeof a==='string'||(a.adult!==false && (a.age===undefined||a.age>=18))),'castの成人設定が矛盾しています');
   if(single)check(Number.isInteger(raw.index)&&raw.index>=1&&raw.index<=8,'index は1〜8です');
+  // A named row plan owns the coordinates. Unsupported source effects must still fail validation.
+  const fromRows=!single&&!cover&&page.layoutMode==='rows';
+  if(fromRows){
+    check(panels.every(p=>p&&typeof p==='object'&&!Array.isArray(p)),'各コマの本文を確認してください');
+    arrange(page,panels);
+  }
   for(const [i,p] of panels.entries()){
     panel(p,single?raw.index:i+1,panels.length);
     const a=p.rect;
@@ -100,6 +184,7 @@ export function prepare(raw, single=false) {
       check(Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)<1e-8||
             Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)<1e-8,'コマが重なっています');
   }
+  const packed=!single&&!cover&&!fromRows&&arrange(page,panels);
   const plan=page.layoutSummary||'';
   check(!/枠越え(?!なし|しない)/u.test(plan) && !/裁ち落とし(?!なし|しない)/u.test(plan),'ページの枠越え・裁ち落とし指定が欠落しています');
   const refs=ir.references??[];
@@ -110,6 +195,8 @@ export function prepare(raw, single=false) {
   ir.footer.left ??= ir.book ? '' : 'FURU';
   ir.footer.right ??= credit;
   const report={warnings:[],conflicts:[],errors:[]};
+  if(packed==='unchanged')report.warnings.push('段の境界を分けられないため元の枠を保持しました。余白を確認し、必要なら layoutRows を指定してください');
+  if(packed==='packed')report.warnings.push('コマ間の余白と外周の空きを自動調整しました。切り抜きと顔・口元・吹き出し位置を確認してください');
   normalize(ir,report,{footerRight:ir.footer.right,single});
   for(const p of panels){
     check(p.actors.every(adult),'正規化で未確認の人物が追加されました。actors を確認してください');
