@@ -1,28 +1,30 @@
 # Super FURU AI 4-koma System for Muse v0.0.9
 
-<a href="https://youtu.be/WFNAaQ4hsQ0"><img width="315" src="docs/links/youtube.png" alt="YouTube で使い方を見る"></a> <a href="https://github.com/FURUYAN1234/super-furu-4koma-muse/archive/refs/heads/main.zip"><img width="315" src="docs/links/zip.png" alt="アプリの ZIP をダウンロード"></a>
+<a href="https://youtu.be/WFNAaQ4hsQ0"><img width="100%" src="docs/links/youtube.png" alt="YouTube で使い方を見る"></a>
 
-<a href="https://note.com/happy_duck780/n/nd371b77de721"><img width="315" src="docs/links/note.png" alt="note で作例と手順を見る"></a> <a href="docs/guide.pdf"><img width="315" src="docs/links/guide.png" alt="説明書 PDF を読む"></a>
+<a href="https://github.com/FURUYAN1234/super-furu-4koma-muse/archive/refs/heads/main.zip"><img width="315" src="docs/links/zip.png" alt="アプリの ZIP をダウンロード"></a> <a href="https://note.com/happy_duck780/n/nd371b77de721"><img width="315" src="docs/links/note.png" alt="note で作例と手順を見る"></a>
 
-<a href="https://github.com/FURUYAN1234/super-furu-4koma-muse"><img width="315" src="docs/links/repo.png" alt="GitHub で配布ページを開く"></a> <a href="https://github.com/FURUYAN1234/super-furu-4koma-muse/releases/tag/v0.0.9"><img width="315" src="docs/links/release.png" alt="日英の技術資料と配布ファイル"></a>
+<a href="docs/guide.pdf"><img width="315" src="docs/links/guide.png" alt="説明書 PDF を読む"></a> <a href="https://github.com/FURUYAN1234/super-furu-4koma-muse"><img width="315" src="docs/links/repo.png" alt="GitHub で配布ページを開く"></a>
+
+<a href="https://github.com/FURUYAN1234/super-furu-4koma-muse/releases/tag/v0.0.9"><img width="315" src="docs/links/release.png" alt="日英の技術資料と配布ファイル"></a>
 
 **For the AI agent in Muse. No image API key. / Muse 専用。AI エージェントに頼んで使います。作画用 API キーの入力は不要です。**
 
-まず、この下の「初めての方へ」をお読みください。Muse に「使い方を一つずつチャットで教えて」と頼む方法もあります。[![AI に貼る依頼文](docs/links/link-01.svg)](AI-REQUESTS.txt) も利用できます。絵を描き直さない [![コマ割りと会話の調整](docs/links/link-02.svg)](docs/layout.md) に対応しています。
+まず、この下の「初めての方へ」をお読みください。Muse に「使い方を一つずつチャットで教えて」と頼む方法もあります。[AI に貼る依頼文](AI-REQUESTS.txt) も利用できます。絵を描き直さない [コマ割りと会話の調整](docs/layout.md) に対応しています。
 
 **① Muse だけで使う**　通常は以下の3ステップで VM 内の Anima が動きます。PC の設定は不要です。
 
-**② 自分の PC の GPU も使う**　[![初回の接続とモデルの選び方](docs/links/link-03.svg)](COMFYUI.md) に従って PC-Start.cmd を開き、接続ファイルを Muse に渡します。「ComfyUI の Nova Anime XL で描いて」と指定したときだけ自分の PC に作画文を送ります。PC 側の対応モデルや部品が必要です。 / Optional PC mode uses your private Tailscale connection and compatible local ComfyUI models. [![Setup guide](docs/links/link-04.svg)](COMFYUI.md)
+**② 自分の PC の GPU も使う**　[初回の接続とモデルの選び方](COMFYUI.md) に従って PC-Start.cmd を開き、接続ファイルを Muse に渡します。「ComfyUI の Nova Anime XL で描いて」と指定したときだけ自分の PC に作画文を送ります。PC 側の対応モデルや部品が必要です。 / Optional PC mode uses your private Tailscale connection and compatible local ComfyUI models. [Setup guide](COMFYUI.md)
 
-「顔や目に吹き出しがかからないように、見切れも確認して組み直して」と Muse に頼めます。Muse が画像を見て保護する範囲を指定し、アプリが重なりを調べて配置を調整します。[![切り抜きの確認方法](docs/links/link-05.svg)](docs/layout.md)
+「顔や目に吹き出しがかからないように、見切れも確認して組み直して」と Muse に頼めます。Muse が画像を見て保護する範囲を指定し、アプリが重なりを調べて配置を調整します。[切り抜きの確認方法](docs/layout.md)
 
-**この ZIP を受け取った方へ**　手元の v0.0.9 をそのまま使えます。[![同梱の説明書 PDF](docs/links/link-06.svg)](docs/guide.pdf) は印刷したい方向けです。ダウンロードし直す必要はありません。 / Use the supplied archive and its bundled manual.
+**この ZIP を受け取った方へ**　手元の v0.0.9 をそのまま使えます。[同梱の説明書 PDF](docs/guide.pdf) は印刷したい方向けです。ダウンロードし直す必要はありません。 / Use the supplied archive and its bundled manual.
 
 1. GitHub の「Code」→「Download ZIP」で入手。 / Choose Code → Download ZIP.
 2. Attach it to your Muse chat. / ZIP を自分の Muse に渡す。
 3. Say “Set it up.” / **「設定して」と言う。**
 
-[![説明書 PDF](docs/links/link-07.svg)](docs/guide.pdf)　／　[![PC 接続](docs/links/link-08.svg)](COMFYUI.md)　／　[![AI への依頼文](docs/links/link-09.svg)](AI-REQUESTS.txt)
+[説明書 PDF](docs/guide.pdf)　／　[PC 接続](COMFYUI.md)　／　[AI への依頼文](AI-REQUESTS.txt)
 
 Muse runs Anima directly in its Linux VM. There is no separate app window. / Muse の Linux 仮想環境で Anima を直接動かします。台本から作画・組版・検査までチャットで進め、完成ページもそこで受け取ります。専用のブラウザー画面はありません。
 
@@ -46,13 +48,13 @@ ZIP を右クリックして「すべて展開」。中の **PC-Start.cmd** を�
 | 2　入門セット | Windows x64 と NVIDIA 用です。保存先と利用条件を読み、よければ Y。公式 Portable 版と SD 1.5 を取得し、両方の SHA-256 を照合して専用の場所に展開・起動します。停止後も 2 で起動できます。起動済みなら 1 を選び、専用環境が検出されれば付属 Python とモデルを使います。 |
 | 0　終了 | PC の準備をやめ、Muse 内の Anima で作れます。 |
 
-新規自動導入の目安は搭載メモリ 8 GB、先頭 NVIDIA GPU の専用メモリ 4 GiB、空き 16 GiB、Windows の curl と 7z を読める tar です。これは入門セット用の事前検査です。起動前に GPU で小さな演算を試します。入門セットでは強制 PTX コンパイルの指定を起動時だけ外し、PC の設定は維持します。他のモデルでの動作は保証しません。既存利用ではこの基準で止めません。新規取得は合計約 4.1 GB。保存先は `%LOCALAPPDATA%\MuseManga` です。[![ComfyUI 本体](docs/links/link-10.svg)](https://github.com/Comfy-Org/ComfyUI/releases/tag/v0.50.0) と [![SD 1.5 の利用条件](docs/links/link-11.svg)](https://huggingface.co/Comfy-Org/stable-diffusion-1.5) をご確認ください。
+新規自動導入の目安は搭載メモリ 8 GB、先頭 NVIDIA GPU の専用メモリ 4 GiB、空き 16 GiB、Windows の curl と 7z を読める tar です。これは入門セット用の事前検査です。起動前に GPU で小さな演算を試します。入門セットでは強制 PTX コンパイルの指定を起動時だけ外し、PC の設定は維持します。他のモデルでの動作は保証しません。既存利用ではこの基準で止めません。新規取得は合計約 4.1 GB。保存先は `%LOCALAPPDATA%\MuseManga` です。[ComfyUI 本体](https://github.com/Comfy-Org/ComfyUI/releases/tag/v0.50.0) と [SD 1.5 の利用条件](https://huggingface.co/Comfy-Org/stable-diffusion-1.5) をご確認ください。
 
-**つなぐ**　Tailscale がなければ確認後に公式インストーラーを取得し、発行元の署名を検査して開きます。PC でログインし、Muse の設定でも Tailscale コネクタを同じネットワークにつなぎます。[![端末一覧](docs/links/link-12.svg)](https://login.tailscale.com/admin/machines) と接続先を照合します。自分の Muse と一致したときだけ Y。作成した **comfyui.local.json** は自分の Muse にだけ添付します。中継画面は開いておきます。
+**つなぐ**　Tailscale がなければ確認後に公式インストーラーを取得し、発行元の署名を検査して開きます。PC でログインし、Muse の設定でも Tailscale コネクタを同じネットワークにつなぎます。[端末一覧](https://login.tailscale.com/admin/machines) と接続先を照合します。自分の Muse と一致したときだけ Y。作成した **comfyui.local.json** は自分の Muse にだけ添付します。中継画面は開いておきます。
 
 > この PC につないで、使えるモデルを教えて。入門セットなら ComfyUI の v1-5-pruned-emaonly-fp16 で、雪の駅をまず1コマ、512×512 で描いて。
 
-**詰まったら**　8188 が使用中なら起動済みのものを確認し、1 を使います。既存環境で Python がないときは下の手動手順で Portable 付属の Python を使えます。端末や HTTPS の初回承認は本人が行います。Windows が実行を制限した場合は保護設定を変えず、次の手順か Muse 単独を使ってください。[![接続とトラブル対処](docs/links/link-13.svg)](COMFYUI.md)
+**詰まったら**　8188 が使用中なら起動済みのものを確認し、1 を使います。既存環境で Python がないときは下の手動手順で Portable 付属の Python を使えます。端末や HTTPS の初回承認は本人が行います。Windows が実行を制限した場合は保護設定を変えず、次の手順か Muse 単独を使ってください。[接続とトラブル対処](COMFYUI.md)
 
 
 制作中は原則コマごと、最低でもページの組版ごとに、完了コマ数・ページと問題点を短くお伝えします。接続や作画で詰まった場合はその時点でお知らせします。
@@ -98,14 +100,14 @@ PC ごとにモデル、ノード、エンコーダー、VAE が違うため、�
 
 ここでは Windows 64ビットと NVIDIA GPU を例にします。タスク マネージャーの「パフォーマンス」→「GPU」で機種を、エクスプローラーの「PC」で空き容量を確認。本体を展開する場所とモデルの保存場所が必要です。
 
-1. [![ComfyUI の公式 Windows Portable 版](docs/links/link-14.svg)](https://docs.comfy.org/installation/comfyui_portable_windows)で機種に合うものを取得します。.7z を展開し、ComfyUI と python_embeded が並ぶフォルダーを開きます。ここでは同梱の Python を使えます。
-2. 最初の例は SD 1.5 です。[![モデルの利用条件](docs/links/link-15.svg)](https://huggingface.co/Comfy-Org/stable-diffusion-1.5)を確認し、同意できたら [![v1-5-pruned-emaonly-fp16.safetensors（約2.13 GB）](docs/links/link-16.svg)](https://huggingface.co/Comfy-Org/stable-diffusion-1.5/blob/main/v1-5-pruned-emaonly-fp16.safetensors) の Download から取得。展開先の ComfyUI → models → checkpoints に保存します。既存ファイルは上書きしません。
-3. run_nvidia_gpu.bat を開き、黒い画面を残します。ブラウザーで `http://127.0.0.1:8188` を開き、[![公式の入門例](docs/links/link-17.svg)](https://docs.comfy.org/tutorials/basic/text-to-image)に沿って Load Checkpoint で先ほどのファイルを選びます。512×512で「a red apple on a table」を Run。絵が出れば次へ。出なければ先にモデルの置き場所と黒い画面のエラーを確認します。
+1. [ComfyUI の公式 Windows Portable 版](https://docs.comfy.org/installation/comfyui_portable_windows)で機種に合うものを取得します。.7z を展開し、ComfyUI と python_embeded が並ぶフォルダーを開きます。ここでは同梱の Python を使えます。
+2. 最初の例は SD 1.5 です。[モデルの利用条件](https://huggingface.co/Comfy-Org/stable-diffusion-1.5)を確認し、同意できたら [v1-5-pruned-emaonly-fp16.safetensors（約2.13 GB）](https://huggingface.co/Comfy-Org/stable-diffusion-1.5/blob/main/v1-5-pruned-emaonly-fp16.safetensors) の Download から取得。展開先の ComfyUI → models → checkpoints に保存します。既存ファイルは上書きしません。
+3. run_nvidia_gpu.bat を開き、黒い画面を残します。ブラウザーで http://127.0.0.1:8188 を開き、[公式の入門例](https://docs.comfy.org/tutorials/basic/text-to-image)に沿って Load Checkpoint で先ほどのファイルを選びます。512×512で「a red apple on a table」を Run。絵が出れば次へ。出なければ先にモデルの置き場所と黒い画面のエラーを確認します。
 
 ### 2　PC と Muse をつなぐ
 
-1. [![Tailscale の Windows 版](docs/links/link-18.svg)](https://tailscale.com/download/windows)の .exe を実行し、右下の通知領域からログインします。次に Muse の設定で Tailscale コネクタを選び、同じネットワークにログイン。[![端末一覧](docs/links/link-19.svg)](https://login.tailscale.com/admin/machines)で PC と Muse が両方オンラインか確かめます。コネクタが使えなければ、Muse 単独で進められます。
-2. 管理画面の DNS で MagicDNS と [![HTTPS 証明書の設定](docs/links/link-20.svg)](https://tailscale.com/docs/how-to/set-up-https-certificates)を確認します。証明書の端末名が公開ログに載り得ます。組織のネットワークなら管理者に相談し、許可の範囲を広げないでください。インターネットへ公開する Funnel は使いません。
+1. [Tailscale の Windows 版](https://tailscale.com/download/windows)の .exe を実行し、右下の通知領域からログインします。次に Muse の設定で Tailscale コネクタを選び、同じネットワークにログイン。[端末一覧](https://login.tailscale.com/admin/machines)で PC と Muse が両方オンラインか確かめます。コネクタが使えなければ、Muse 単独で進められます。
+2. 管理画面の DNS で MagicDNS と [HTTPS 証明書の設定](https://tailscale.com/docs/how-to/set-up-https-certificates)を確認します。証明書の端末名が公開ログに載り得ます。組織のネットワークなら管理者に相談し、許可の範囲を広げないでください。インターネットへ公開する Funnel は使いません。
 3. 漫画アプリの ZIP を PC でも展開します。PC-Connect.cmd が入ったフォルダーごと python_embeded の隣に置き、PC-Connect.cmd を開きます。モデルの場所を聞かれたら models フォルダーを PC-Connect.cmd にドロップ。自分の Muse の端末名と IP が一致したら Y を入力。端末名が muse と異なる場合は PC の AI に実際の端末名を伝え、--peer で指定してもらいます。
 4. 3/3 と表示されたら画面を開いたまま、できた comfyui.local.json を自分の Muse にだけ添付します。次からは PC と ComfyUI と中継を起動し、「ComfyUI の〇〇で描いて」と頼めます。パスワードはチャットに貼りません。
 
@@ -185,7 +187,7 @@ Only the three pages above are pixelated to 12×17 blocks. / 上の扉絵と本�
 
 Linux x86_64 in Muse, Python 3.12, Node.js 22, MCP SDK 1.30.0, Pillow, a Japanese font and anima-cpu. / Muse の Linux 仮想環境で左記の構成と日本語フォントを使います。MCP はエージェントとプログラムをつなぐ仕組みです。SDK 2.x は対象外です。
 
-[![Start / 最初の案内](docs/links/link-21.svg)](AGENTS.md) · [![Setup / 導入と API 設定](docs/links/link-22.svg)](SETUP.md) · [![Guide / 説明書 PDF](docs/links/link-23.svg)](docs/guide.pdf) · [![Setup skill / 導入スキル](docs/links/link-24.svg)](skills/super-furu-4koma-setup/SKILL.md) · [![Production skill / 制作スキル](docs/links/link-25.svg)](skills/4koma-production/SKILL.md) · [![Layout / 組版仕様](docs/links/link-26.svg)](docs/layout.md) · [![Example / 原稿例](docs/links/link-27.svg)](examples/station.json)
+[Start / 最初の案内](AGENTS.md) · [Setup / 導入と API 設定](SETUP.md) · [Guide / 説明書 PDF](docs/guide.pdf) · [Setup skill / 導入スキル](skills/super-furu-4koma-setup/SKILL.md) · [Production skill / 制作スキル](skills/4koma-production/SKILL.md) · [Layout / 組版仕様](docs/layout.md) · [Example / 原稿例](examples/station.json)
 
 | Symptom / 症状 | Ask Muse to check / Muse に確認を頼む点 |
 | --- | --- |
@@ -202,6 +204,6 @@ Provided as is. If you find a bug, ask your AI agent to diagnose and fix your co
 
 ## License / ライセンス
 
-[![MIT](docs/links/link-28.svg)](LICENSE) © 2026 FURU. Includes prompt conversion logic from nano-banana-pro. Model licenses are separate. / 原版のプロンプト変換処理を含みます。モデルには各配布元の条件が適用されます。
+[MIT](LICENSE) © 2026 FURU. Includes prompt conversion logic from nano-banana-pro. Model licenses are separate. / 原版のプロンプト変換処理を含みます。モデルには各配布元の条件が適用されます。
 
-作画前に句点の有無と「参照画像はありますか」を確認します。[![PC の Qwen Image 2.1 Turbo で画像1枚を使う方法](docs/links/link-29.svg)](COMFYUI.md)も参照してください。
+作画前に句点の有無と「参照画像はありますか」を確認します。[PC の Qwen Image 2.1 Turbo で画像1枚を使う方法](COMFYUI.md)も参照してください。
